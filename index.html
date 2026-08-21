@@ -457,6 +457,8 @@ const actions = [
 
 const placements = {};
 let draggedId = null;
+let checkAttempts = 0;
+let answersRevealed = false;
 
 const actionList = document.getElementById("action-list");
 const feedbackPanel = document.getElementById("feedback-panel");
@@ -494,6 +496,7 @@ function renderActions() {
     `;
 
     card.addEventListener("dragstart", event => {
+      if (answersRevealed) return;
       draggedId = action.id;
       card.classList.add("dragging");
       event.dataTransfer.effectAllowed = "move";
@@ -509,6 +512,7 @@ function renderActions() {
 
   document.querySelectorAll(".mini-button").forEach(button => {
     button.addEventListener("click", () => {
+      if (answersRevealed) return;
       placeAction(button.dataset.action, button.dataset.category);
     });
   });
@@ -518,13 +522,14 @@ function createPlacedCard(action, category) {
   const placed = document.createElement("div");
   placed.className = "placed-item";
   placed.dataset.placedId = action.id;
-  placed.draggable = true;
+  placed.draggable = !answersRevealed;
   placed.tabIndex = 0;
   placed.setAttribute("role", "button");
   placed.setAttribute("aria-label", action.text);
   placed.textContent = action.text;
 
   placed.addEventListener("dragstart", event => {
+    if (answersRevealed) return;
     draggedId = action.id;
     placed.classList.add("dragging");
     event.dataTransfer.effectAllowed = "move";
@@ -536,6 +541,7 @@ function createPlacedCard(action, category) {
   });
 
   placed.addEventListener("dblclick", () => {
+    if (answersRevealed) return;
     const newCategory = category === "moment" ? "after" : "moment";
     placeAction(action.id, newCategory);
   });
@@ -548,7 +554,7 @@ function placeAction(actionId, category) {
   const sourceCard = document.getElementById(actionId);
   const zone = document.getElementById("dropzone-" + category);
 
-  if (!action || !zone) return;
+  if (!action || !zone || answersRevealed) return;
 
   placements[actionId] = category;
 
@@ -569,6 +575,7 @@ function placeAction(actionId, category) {
 
 categories.forEach(category => {
   category.addEventListener("dragover", event => {
+    if (answersRevealed) return;
     event.preventDefault();
     category.classList.add("dragover");
     event.dataTransfer.dropEffect = "move";
@@ -581,6 +588,7 @@ categories.forEach(category => {
   });
 
   category.addEventListener("drop", event => {
+    if (answersRevealed) return;
     event.preventDefault();
     category.classList.remove("dragover");
 
@@ -591,6 +599,8 @@ categories.forEach(category => {
 });
 
 function checkAnswers() {
+  if (answersRevealed) return;
+
   const totalPlaced = Object.keys(placements).length;
 
   if (totalPlaced < actions.length) {
@@ -610,13 +620,57 @@ function checkAnswers() {
       "The right steps will depend on what happened and how serious it was. Each situation should be considered individually.",
       true
     );
-  } else {
+    return;
+  }
+
+  checkAttempts++;
+
+  if (checkAttempts >= 3) {
+    revealAnswers();
+    return;
+  }
+
+  if (checkAttempts === 1) {
     showFeedback(
       "Not quite",
-      "Some actions are in the wrong category. You can move them between the two categories and check again. Immediate safety actions belong in the moment. Reporting, support and follow up steps belong after the incident.",
+      "Some actions are in the wrong category. You can move them between the two categories and check again.",
+      false
+    );
+  } else {
+    showFeedback(
+      "Try once more",
+      "Look for the difference between immediate safety actions and follow up steps. Immediate safety actions belong in the moment. Reporting, support and follow up steps belong after the incident.",
       false
     );
   }
+}
+
+function revealAnswers() {
+  answersRevealed = true;
+
+  Object.keys(placements).forEach(key => delete placements[key]);
+  dropzones.forEach(zone => zone.innerHTML = "");
+
+  actions.forEach(action => {
+    placements[action.id] = action.category;
+
+    const sourceCard = document.getElementById(action.id);
+    if (sourceCard) {
+      sourceCard.classList.add("placed");
+    }
+
+    const zone = document.getElementById("dropzone-" + action.category);
+    const placed = createPlacedCard(action, action.category);
+    placed.draggable = false;
+    placed.style.cursor = "default";
+    zone.appendChild(placed);
+  });
+
+  showFeedback(
+    "Answers revealed",
+    "These are the correct categories. The right steps will depend on what happened and how serious it was. Each situation should be considered individually.",
+    true
+  );
 }
 
 function showFeedback(heading, text, isCorrect) {
@@ -633,6 +687,8 @@ function hideFeedback() {
 
 function resetActivity() {
   Object.keys(placements).forEach(key => delete placements[key]);
+  checkAttempts = 0;
+  answersRevealed = false;
   dropzones.forEach(zone => zone.innerHTML = "");
   hideFeedback();
   renderActions();
