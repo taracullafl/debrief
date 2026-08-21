@@ -118,19 +118,20 @@ h1 {
 }
 
 .action-card:active,
-.action-card.dragging {
+.action-card.dragging,
+.placed-item.dragging {
   cursor: grabbing;
   transform: scale(0.98);
   opacity: 0.9;
 }
 
 .action-card.placed {
-  cursor: default;
-  opacity: 0.55;
+  opacity: 0.45;
   pointer-events: none;
 }
 
 .action-card:focus-visible,
+.placed-item:focus-visible,
 button:focus-visible {
   outline: 3px solid #38A8FC;
   outline-offset: 3px;
@@ -140,7 +141,6 @@ button:focus-visible {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  position: relative;
 }
 
 .category {
@@ -204,6 +204,7 @@ button:focus-visible {
   border-radius: 8px;
   padding: 8px 9px;
   border-left: 4px solid #38A8FC;
+  cursor: grab;
   animation: popIn 0.22s ease;
 }
 
@@ -315,18 +316,6 @@ button:focus-visible {
   background: #2a8a83;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0,0,0,0);
-  white-space: nowrap;
-  border: 0;
-}
-
 @keyframes popIn {
   from {
     opacity: 0;
@@ -377,7 +366,7 @@ button:focus-visible {
   </div>
 
   <p class="instruction-strip">
-    Drag each action into the right category. You can also use the buttons on each card.
+    Drag each action into the right category. You can also use the buttons on each card. After checking, you can still move actions between categories and check again.
   </p>
 
   <div class="interaction-grid">
@@ -425,11 +414,6 @@ button:focus-visible {
 <script>
 const actions = [
   {
-    id: "first-aid-moment",
-    text: "Provide First Aid if there has been an injury.",
-    category: "moment"
-  },
-  {
     id: "call-police",
     text: "Call police if there is a clear and immediate threat.",
     category: "moment"
@@ -445,8 +429,13 @@ const actions = [
     category: "moment"
   },
   {
+    id: "first-aid-after",
+    text: "Provide First Aid if there has been an injury.",
+    category: "after"
+  },
+  {
     id: "log-report",
-    text: "Log an incident report via RiskWare or 24/7.",
+    text: "Log an incident report via RiskWare.",
     category: "after"
   },
   {
@@ -525,23 +514,54 @@ function renderActions() {
   });
 }
 
+function createPlacedCard(action, category) {
+  const placed = document.createElement("div");
+  placed.className = "placed-item";
+  placed.dataset.placedId = action.id;
+  placed.draggable = true;
+  placed.tabIndex = 0;
+  placed.setAttribute("role", "button");
+  placed.setAttribute("aria-label", action.text);
+  placed.textContent = action.text;
+
+  placed.addEventListener("dragstart", event => {
+    draggedId = action.id;
+    placed.classList.add("dragging");
+    event.dataTransfer.effectAllowed = "move";
+  });
+
+  placed.addEventListener("dragend", () => {
+    placed.classList.remove("dragging");
+    draggedId = null;
+  });
+
+  placed.addEventListener("dblclick", () => {
+    const newCategory = category === "moment" ? "after" : "moment";
+    placeAction(action.id, newCategory);
+  });
+
+  return placed;
+}
+
 function placeAction(actionId, category) {
   const action = actions.find(item => item.id === actionId);
   const sourceCard = document.getElementById(actionId);
   const zone = document.getElementById("dropzone-" + category);
 
-  if (!action || !sourceCard || !zone) return;
+  if (!action || !zone) return;
 
   placements[actionId] = category;
-  sourceCard.classList.add("placed");
 
-  const existing = document.querySelector(`[data-placed-id="${actionId}"]`);
-  if (existing) existing.remove();
+  if (sourceCard) {
+    sourceCard.classList.add("placed");
+  }
 
-  const placed = document.createElement("div");
-  placed.className = "placed-item";
-  placed.dataset.placedId = actionId;
-  placed.textContent = action.text;
+  const existingPlacedCard = document.querySelector(`[data-placed-id="${actionId}"]`);
+  if (existingPlacedCard) {
+    existingPlacedCard.remove();
+  }
+
+  const placed = createPlacedCard(action, category);
   zone.appendChild(placed);
 
   hideFeedback();
@@ -593,7 +613,7 @@ function checkAnswers() {
   } else {
     showFeedback(
       "Not quite",
-      "Some actions are in the wrong category. Immediate safety actions belong in the moment. Reporting, support and follow up steps belong after the incident.",
+      "Some actions are in the wrong category. You can move them between the two categories and check again. Immediate safety actions belong in the moment. Reporting, support and follow up steps belong after the incident.",
       false
     );
   }
