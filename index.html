@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Debrief Interaction</title>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+
 <style>
 *,
 *::before,
@@ -317,34 +318,50 @@ button:focus-visible {
 }
 </style>
 </head>
+
 <body>
+
 <div class="activity-wrapper" role="main">
+
   <div class="interaction-grid">
+
     <section class="action-bank" aria-label="Actions to sort">
       <h2 class="section-title">Actions</h2>
       <div class="action-list" id="action-list"></div>
     </section>
 
     <section class="timeline-area" aria-label="Debrief timeline">
+
       <h2 class="section-title">Debrief timeline</h2>
+
       <div class="timeline">
+
         <div class="category" data-category="moment" role="region" aria-label="In the moment">
+
           <div class="category-header">
             <div class="category-label">In the moment</div>
             <div class="category-subtitle">Immediate steps to keep people safe</div>
           </div>
+
           <div class="dropzone" id="dropzone-moment"></div>
+
         </div>
 
         <div class="category" data-category="after" role="region" aria-label="After the incident">
+
           <div class="category-header">
             <div class="category-label">After the incident</div>
             <div class="category-subtitle">Reporting, support and follow up</div>
           </div>
+
           <div class="dropzone" id="dropzone-after"></div>
+
         </div>
+
       </div>
+
     </section>
+
   </div>
 
   <div class="controls">
@@ -353,15 +370,20 @@ button:focus-visible {
   </div>
 
   <div class="feedback-panel" id="feedback-panel" role="status" aria-live="polite">
+
     <div class="feedback-top"></div>
+
     <div class="feedback-content">
       <div class="feedback-heading" id="feedback-heading"></div>
       <div class="feedback-text" id="feedback-text"></div>
     </div>
+
   </div>
+
 </div>
 
 <script>
+
 const actions = [
   {
     id: "call-police",
@@ -385,7 +407,7 @@ const actions = [
   },
   {
     id: "log-report",
-    text: "Log an incident report via RiskWare.",
+    text: "Log an incident report via PlaySafe.",
     category: "after"
   },
   {
@@ -400,7 +422,7 @@ const actions = [
   },
   {
     id: "integrity-security",
-    text: "Let AFL Integrity and Security know if the incident relates to theft or a breach in security protocol.",
+    text: "Let The AFL/Marvel security team know if the incident relates to theft or a breach in security protocol.",
     category: "after"
   }
 ];
@@ -425,84 +447,159 @@ function shuffleArray(arr) {
 }
 
 function renderActions() {
+
   actionList.innerHTML = "";
+
   const shuffled = [...actions];
   shuffleArray(shuffled);
 
   shuffled.forEach(action => {
+
     const card = document.createElement("div");
+
     card.className = "action-card";
     card.id = action.id;
     card.draggable = true;
     card.tabIndex = 0;
+
     card.setAttribute("role", "button");
     card.setAttribute("aria-label", action.text);
+
     card.innerHTML = `
       <div>${action.text}</div>
+
       <div class="tap-options" aria-label="Choose a category">
-        <button class="mini-button moment" type="button" data-action="${action.id}" data-category="moment">In the moment</button>
-        <button class="mini-button after" type="button" data-action="${action.id}" data-category="after">After the incident</button>
+
+        <button
+          class="mini-button moment"
+          type="button"
+          data-action="${action.id}"
+          data-category="moment">
+          In the moment
+        </button>
+
+        <button
+          class="mini-button after"
+          type="button"
+          data-action="${action.id}"
+          data-category="after">
+          After the incident
+        </button>
+
       </div>
     `;
 
     card.addEventListener("dragstart", event => {
+
       if (answersRevealed) return;
+
       draggedId = action.id;
+
       card.classList.add("dragging");
+
       event.dataTransfer.effectAllowed = "move";
+
     });
 
     card.addEventListener("dragend", () => {
+
       card.classList.remove("dragging");
+
       draggedId = null;
+
     });
 
     actionList.appendChild(card);
+
   });
 
   document.querySelectorAll(".mini-button").forEach(button => {
+
     button.addEventListener("click", () => {
+
       if (answersRevealed) return;
-      placeAction(button.dataset.action, button.dataset.category);
+
+      placeAction(
+        button.dataset.action,
+        button.dataset.category
+      );
+
     });
+
   });
+
 }
 
 function createPlacedCard(action, category) {
+
   const placed = document.createElement("div");
+
   placed.className = "placed-item";
+
   placed.dataset.placedId = action.id;
+
   placed.draggable = !answersRevealed;
+
   placed.tabIndex = 0;
+
   placed.setAttribute("role", "button");
+
   placed.setAttribute("aria-label", action.text);
+
   placed.textContent = action.text;
 
   placed.addEventListener("dragstart", event => {
+
     if (answersRevealed) return;
+
     draggedId = action.id;
+
     placed.classList.add("dragging");
+
     event.dataTransfer.effectAllowed = "move";
+
   });
 
   placed.addEventListener("dragend", () => {
+
     placed.classList.remove("dragging");
+
     draggedId = null;
+
   });
 
   placed.addEventListener("dblclick", () => {
+
     if (answersRevealed) return;
-    const newCategory = category === "moment" ? "after" : "moment";
-    placeAction(action.id, newCategory);
+
+    const newCategory =
+      category === "moment"
+        ? "after"
+        : "moment";
+
+    placeAction(
+      action.id,
+      newCategory
+    );
+
   });
 
   return placed;
+
 }
 
 function placeAction(actionId, category) {
-  const action = actions.find(item => item.id === actionId);
-  const sourceCard = document.getElementById(actionId);
-  const zone = document.getElementById("dropzone-" + category);
+
+  const action =
+    actions.find(item => item.id === actionId);
+
+  const sourceCard =
+    document.getElementById(actionId);
+
+  const zone =
+    document.getElementById(
+      "dropzone-" + category
+    );
 
   if (!action || !zone || answersRevealed) return;
 
@@ -512,108 +609,184 @@ function placeAction(actionId, category) {
     sourceCard.classList.add("placed");
   }
 
-  const existingPlacedCard = document.querySelector(`[data-placed-id="${actionId}"]`);
+  const existingPlacedCard =
+    document.querySelector(
+      `[data-placed-id="${actionId}"]`
+    );
+
   if (existingPlacedCard) {
     existingPlacedCard.remove();
   }
 
-  const placed = createPlacedCard(action, category);
+  const placed =
+    createPlacedCard(action, category);
+
   zone.appendChild(placed);
 
   hideFeedback();
+
 }
 
 categories.forEach(category => {
-  category.addEventListener("dragover", event => {
-    if (answersRevealed) return;
-    event.preventDefault();
-    category.classList.add("dragover");
-    event.dataTransfer.dropEffect = "move";
-  });
 
-  category.addEventListener("dragleave", event => {
-    if (!category.contains(event.relatedTarget)) {
+  category.addEventListener(
+    "dragover",
+    event => {
+
+      if (answersRevealed) return;
+
+      event.preventDefault();
+
+      category.classList.add("dragover");
+
+      event.dataTransfer.dropEffect = "move";
+
+    }
+  );
+
+  category.addEventListener(
+    "dragleave",
+    event => {
+
+      if (!category.contains(event.relatedTarget)) {
+        category.classList.remove("dragover");
+      }
+
+    }
+  );
+
+  category.addEventListener(
+    "drop",
+    event => {
+
+      if (answersRevealed) return;
+
+      event.preventDefault();
+
       category.classList.remove("dragover");
-    }
-  });
 
-  category.addEventListener("drop", event => {
-    if (answersRevealed) return;
-    event.preventDefault();
-    category.classList.remove("dragover");
+      if (draggedId) {
 
-    if (draggedId) {
-      placeAction(draggedId, category.dataset.category);
+        placeAction(
+          draggedId,
+          category.dataset.category
+        );
+
+      }
+
     }
-  });
+  );
+
 });
 
 function checkAnswers() {
+
   if (answersRevealed) return;
 
-  const totalPlaced = Object.keys(placements).length;
+  const totalPlaced =
+    Object.keys(placements).length;
 
   if (totalPlaced < actions.length) {
+
     showFeedback(
       "Not finished yet",
       "Add all actions to a category, then check your answers.",
       false
     );
+
     return;
+
   }
 
-  const incorrect = actions.filter(action => placements[action.id] !== action.category);
+  const incorrect =
+    actions.filter(
+      action =>
+        placements[action.id] !== action.category
+    );
 
   if (incorrect.length === 0) {
+
     showFeedback(
       "Correct",
       "The right steps will depend on what happened and how serious it was. Each situation should be considered individually.",
       true
     );
+
     return;
+
   }
 
   checkAttempts++;
 
   if (checkAttempts >= 3) {
+
     revealAnswers();
+
     return;
+
   }
 
   if (checkAttempts === 1) {
+
     showFeedback(
       "Not quite",
       "Some actions are in the wrong category. You can move them between the two categories and check again.",
       false
     );
+
   } else {
+
     showFeedback(
       "Try once more",
       "Look for the difference between immediate safety actions and follow up steps. Immediate safety actions belong in the moment. Reporting, support and follow up steps belong after the incident.",
       false
     );
+
   }
+
 }
 
 function revealAnswers() {
+
   answersRevealed = true;
 
-  Object.keys(placements).forEach(key => delete placements[key]);
-  dropzones.forEach(zone => zone.innerHTML = "");
+  Object.keys(placements).forEach(
+    key => delete placements[key]
+  );
+
+  dropzones.forEach(
+    zone => zone.innerHTML = ""
+  );
 
   actions.forEach(action => {
-    placements[action.id] = action.category;
 
-    const sourceCard = document.getElementById(action.id);
+    placements[action.id] =
+      action.category;
+
+    const sourceCard =
+      document.getElementById(action.id);
+
     if (sourceCard) {
       sourceCard.classList.add("placed");
     }
 
-    const zone = document.getElementById("dropzone-" + action.category);
-    const placed = createPlacedCard(action, action.category);
+    const zone =
+      document.getElementById(
+        "dropzone-" + action.category
+      );
+
+    const placed =
+      createPlacedCard(
+        action,
+        action.category
+      );
+
     placed.draggable = false;
+
     placed.style.cursor = "default";
+
     zone.appendChild(placed);
+
   });
 
   showFeedback(
@@ -621,33 +794,69 @@ function revealAnswers() {
     "These are the correct categories. The right steps will depend on what happened and how serious it was. Each situation should be considered individually.",
     true
   );
+
 }
 
-function showFeedback(heading, text, isCorrect) {
-  feedbackHeading.textContent = heading;
-  feedbackText.textContent = text;
+function showFeedback(
+  heading,
+  text,
+  isCorrect
+) {
+
+  feedbackHeading.textContent =
+    heading;
+
+  feedbackText.textContent =
+    text;
+
   feedbackPanel.classList.add("show");
-  feedbackPanel.classList.toggle("incorrect", !isCorrect);
+
+  feedbackPanel.classList.toggle(
+    "incorrect",
+    !isCorrect
+  );
+
 }
 
 function hideFeedback() {
+
   feedbackPanel.classList.remove("show");
+
   feedbackPanel.classList.remove("incorrect");
+
 }
 
 function resetActivity() {
-  Object.keys(placements).forEach(key => delete placements[key]);
+
+  Object.keys(placements).forEach(
+    key => delete placements[key]
+  );
+
   checkAttempts = 0;
+
   answersRevealed = false;
-  dropzones.forEach(zone => zone.innerHTML = "");
+
+  dropzones.forEach(
+    zone => zone.innerHTML = ""
+  );
+
   hideFeedback();
+
   renderActions();
+
 }
 
-document.getElementById("check-button").addEventListener("click", checkAnswers);
-document.getElementById("reset-button").addEventListener("click", resetActivity);
+document
+  .getElementById("check-button")
+  .addEventListener("click", checkAnswers);
+
+document
+  .getElementById("reset-button")
+  .addEventListener("click", resetActivity);
 
 renderActions();
+
 </script>
+
 </body>
 </html>
